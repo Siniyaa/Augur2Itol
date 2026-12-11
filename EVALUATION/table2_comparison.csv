@@ -1,0 +1,7 @@
+approach,language,input,itol_dataset_types,reads_auspice_json,ancestral_traits,mutation_index,structure_link,mapping_validation,reproducible_record,citation
+Manual preparation in a spreadsheet,-,hand-entered values,"any, by hand",no,no,no,no,no,no,-
+table2itol,R,spreadsheet or CSV,several,no,no,no,no,no,no,github.com/mgoeker/table2itol (no associated paper found)
+itol.toolkit,R,Newick tree and tabular metadata,"23 template types, 114 themes",no,no,no,no,no,themes stored in an object,"Zhou et al. 2023, doi:10.1093/bioinformatics/btad339"
+PyiTOL,Python,tree and tabular input,31 schemas (22 accepted by the batch uploader),no,no,no,no,no,session replay,"Zeng & Wang 2026, doi:10.64898/2026.08.27.747471 (preprint)"
+Auspice alone,JavaScript,Auspice JSON,not applicable,yes,displayed,displayed per branch,no,no,no,Hadfield et al. 2018
+augur2itol (this work),Python,Auspice JSON,8 types via 8 plugins,yes,"used, with a reconstruction guard",cumulative or branch-only,yes,coverage and residue identity,run manifest with checksums,this paper

@@ -1,0 +1,46 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Unit and integration tests
+        run: python -m unittest discover -s tests -t . -v
+      - name: Command line runs on the bundled example
+        run: |
+          augur2itol --version
+          augur2itol plugins
+          augur2itol run --auspice example/zika.json --outdir /tmp/out \
+            --plugins labels tree_colors colorstrip heatmap introductions popup_structure \
+            --set focal_values=Brazil --set gene=ENV --no-env
+          test -s /tmp/out/tree.nwk
+          test -s /tmp/out/run_manifest.json
+      - name: Residue mapping is validated against the deposited structure
+        run: |
+          augur2itol validate-structure --auspice example/zika.json \
+            --structure example/5ire.pdb --gene ENV --offset 0 \
+            --output /tmp/structure_report.json
+          python - <<'PY'
+          import json, sys
+          report = json.load(open("/tmp/structure_report.json"))["report"]
+          assert report["identity_agreement"] > 0.95, report
+          print("identity agreement", report["identity_agreement"])
+          PY

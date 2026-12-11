@@ -1,0 +1,67 @@
+{
+  "5IRE (Zika E protein, correct)": {
+    "chains": {
+      "A": [
+        1,
+        501
+      ],
+      "B": [
+        1,
+        75
+      ],
+      "C": [
+        1,
+        501
+      ],
+      "D": [
+        1,
+        75
+      ],
+      "E": [
+        1,
+        501
+      ],
+      "F": [
+        1,
+        75
+      ]
+    },
+    "at_offset_0": {
+      "in_model": 115,
+      "total": 115,
+      "coverage": 1.0,
+      "identity_agreement": 0.9913,
+      "checked": 115,
+      "verdict": "consistent: reference residues match the model"
+    },
+    "best_offset_scanned": {
+      "offset": 0,
+      "coverage": 1.0,
+      "identity_agreement": 0.9913,
+      "verdict": "consistent: reference residues match the model"
+    }
+  },
+  "4FKU/CDK2 (the v0.1 default, wrong protein)": {
+    "chains": {
+      "A": [
+        1,
+        298
+      ]
+    },
+    "at_offset_0": {
+      "in_model": 65,
+      "total": 115,
+      "coverage": 0.5652,
+      "identity_agreement": 0.1077,
+      "checked": 65,
+      "verdict": "inconsistent: the structure or the offset is wrong"
+    },
+    "best_offset_scanned": {
+      "offset": 23,
+      "coverage": 0.513,
+      "identity_agreement": 0.2203,
+      "verdict": "inconsistent: the structure or the offset is wrong"
+    }
+  },
+  "mutations_considered": 143
+}

@@ -1,0 +1,5 @@
+Dataset,Tips,Nodes,Input (MB),Median run (s),Range (s),Peak heap (MB),Output (MB),Byte-identical on repeat,Gene indexed,Tips with mutations,Distinct positions
+measles,456,805,2.87,0.82,0.81-0.85,9.0,1.61,yes,H,456,183
+zika,1045,1825,1.03,1.07,1.06-1.18,15.5,2.54,yes,ENV,1044,115
+dengue_denv2,2727,4996,4.22,5.55,5.44-5.6,66.3,11.33,yes,E,2711,317
+WNV_NA,2773,5043,30.7,3.44,3.39-3.5,61.4,6.53,yes,env,2675,194

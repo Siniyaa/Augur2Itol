@@ -1,0 +1,9 @@
+name,dataset_type,files,description
+collapse,COLLAPSE,dataset_collapse.txt,Collapse subtrees holding no tip whose attribute matches the focal values.
+colorstrip,DATASET_COLORSTRIP,dataset_colorstrip_country.txt,"Colour strip for a categorical attribute, with top-N grouping."
+heatmap,DATASET_HEATMAP,dataset_heatmap_num_date.txt,Single-field heatmap for a numeric attribute.
+introductions,DATASET_COLORSTRIP + DATASET_PIECHART,dataset_introductions_Brazil.txt; dataset_introductions_Brazil_support.txt,Mark inferred introductions into a focal set of trait values.
+labels,LABELS,dataset_labels.txt,Replace identifiers with a label built from chosen attributes.
+popup_structure,POPUP_INFO,dataset_popup_info.txt,"Popup with node metadata, indexed mutations and a 3D viewer link."
+symbol,DATASET_SYMBOL,dataset_symbol_region.txt,Shape-and-colour symbols at tips for a categorical attribute.
+tree_colors,TREE_COLORS,dataset_tree_colors_region.txt,Colour terminal branches by a categorical attribute.

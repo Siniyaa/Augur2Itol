@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>augur2itol structure viewer</title>
+<script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+<style>
+  body { margin: 0; display: flex; height: 100vh; font-family: system-ui, Arial, sans-serif; }
+  #viewer { flex: 1; position: relative; }
+  #panel { width: 380px; border-left: 1px solid #e5e7eb; padding: 16px; overflow: auto; background: #fafafa; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .sub { color: #6b7280; font-size: 12px; margin-bottom: 12px; word-break: break-all; }
+  .mut { padding: 5px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .sw { width: 12px; height: 12px; border-radius: 2px; border: 1px solid #999; flex: none; }
+  .missing { color: #b45309; }
+  .note { color: #6b7280; font-size: 12px; margin-top: 12px; }
+  .warn { color: #b00020; font-size: 13px; }
+  code { background: #eef2f7; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="viewer"></div>
+<div id="panel">
+  <h1>Structure viewer</h1>
+  <div class="sub" id="meta"></div>
+  <div id="status" class="warn"></div>
+  <div id="mutlist"></div>
+  <div class="note">
+    Residue mapping: <code>structure_residue = position + offset</code>.
+    Positions absent from the deposited model are listed as unmapped rather than
+    silently dropped.
+  </div>
+  <div class="note">
+    Parameters: <code>?pdb=&amp;node=&amp;index=&amp;offset=&amp;gene=</code>
+  </div>
+</div>
+<script>
+const params = new URL(window.location.href).searchParams;
+const pdbUrl = params.get("pdb") || "pdb/5ire.pdb";
+const nodeId = params.get("node") || "";
+const indexUrl = params.get("index") || "mutations_index.json";
+const offset = parseInt(params.get("offset") || "0", 10);
+const gene = params.get("gene") || "";
+
+const palette = ["#e41a1c","#377eb8","#4daf4a","#984ea3","#ff7f00","#a65628",
+                 "#f781bf","#999999","#66c2a5","#fc8d62","#8da0cb","#e78ac3"];
+
+document.getElementById("meta").innerHTML =
+  `<b>Node</b> ${nodeId || "(none given)"}<br><b>Structure</b> ${pdbUrl}` +
+  `<br><b>Index</b> ${indexUrl}<br><b>Offset</b> ${offset}` + (gene ? `<br><b>Gene</b> ${gene}` : "");
+
+const viewer = $3Dmol.createViewer("viewer", { backgroundColor: "white" });
+const status = document.getElementById("status");
+
+function parsePosition(mutation) {
+  const match = /^([A-Z*-]?)(\d+)([A-Z*-]?)$/.exec(mutation.split(":").pop());
+  return match ? parseInt(match[2], 10) : null;
+}
+
+Promise.all([
+  fetch(indexUrl).then(r => { if (!r.ok) throw new Error(`index ${r.status}`); return r.json(); }),
+  fetch(pdbUrl).then(r => { if (!r.ok) throw new Error(`structure ${r.status}`); return r.text(); })
+]).then(([index, pdbText]) => {
+  viewer.addModel(pdbText, "pdb");
+  viewer.setStyle({}, { cartoon: { color: "#d9d9d9" } });
+
+  const record = index[nodeId];
+  if (!record) {
+    status.textContent = `Node "${nodeId}" is not in the mutation index.`;
+    viewer.zoomTo(); viewer.render(); return;
+  }
+  let mutations = record.mutations || [];
+  if (gene) mutations = mutations.filter(m => m.startsWith(gene + ":"));
+
+  const model = viewer.getModel();
+  const present = new Set(model.selectedAtoms({}).map(a => a.resi));
+
+  const list = document.getElementById("mutlist");
+  const header = document.createElement("div");
+  header.innerHTML = `<b>${mutations.length} substitution${mutations.length === 1 ? "" : "s"}</b>` +
+    `<div class="note" style="margin:2px 0 8px">${record.convention || ""}</div>`;
+  list.appendChild(header);
+
+  let mapped = 0;
+  mutations.forEach((mutation, i) => {
+    const position = parsePosition(mutation);
+    const residue = position === null ? null : position + offset;
+    const inModel = residue !== null && present.has(residue);
+    if (inModel) {
+      const color = palette[i % palette.length];
+      viewer.setStyle({ resi: residue }, { cartoon: { color: color }, stick: { color: color } });
+      viewer.addStyle({ resi: residue }, { sphere: { radius: 0.9, color: color } });
+      mapped += 1;
+    }
+    const row = document.createElement("div");
+    row.className = "mut" + (inModel ? "" : " missing");
+    row.innerHTML =
+      `<span class="sw" style="background:${inModel ? palette[i % palette.length] : "transparent"}"></span>` +
+      `<span>${mutation}</span>` +
+      `<span style="margin-left:auto;color:#6b7280">` +
+      (inModel ? `residue ${residue}` : "not in model") + `</span>`;
+    list.appendChild(row);
+  });
+
+  status.classList.remove("warn");
+  status.style.color = "#374151";
+  status.textContent = `${mapped} of ${mutations.length} substitutions mapped onto the model.`;
+  viewer.zoomTo(); viewer.render();
+}).catch(error => { status.textContent = "Could not load: " + error.message; });
+</script>
+</body>
+</html>

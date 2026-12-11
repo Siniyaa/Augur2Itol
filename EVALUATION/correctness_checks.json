@@ -1,0 +1,29 @@
+{
+  "colorstrip": {
+    "rows": 1045,
+    "unique_ids": 1045,
+    "tips": 1045,
+    "label_matches_or_grouped": 1045,
+    "mismatches": 0,
+    "wrongly_grouped": 0
+  },
+  "heatmap": {
+    "rows": 1045,
+    "tips_with_date": 1045,
+    "value_mismatches": 0
+  },
+  "symbol": {
+    "rows": 1045,
+    "mismatches": 0
+  },
+  "labels": {
+    "rows": 1045,
+    "ids_unique": 1045,
+    "label_starts_with_id": 1045
+  },
+  "popup": {
+    "rows": 1825,
+    "nodes": 1825,
+    "columns_always_3": true
+  }
+}

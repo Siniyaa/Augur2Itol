@@ -1,0 +1,24 @@
+{
+  "focal_trait": "country",
+  "focal_values": [
+    "Brazil"
+  ],
+  "intro_min_confidence": 0.8,
+  "colorstrip_attr": "country",
+  "colorstrip_label": "Country",
+  "colorstrip_top_n": 20,
+  "tree_colors_attr": "region",
+  "symbol_attr": "region",
+  "heatmap_attr": "num_date",
+  "heatmap_label": "Collection date",
+  "label_attrs": [
+    "date",
+    "country"
+  ],
+  "gene": "ENV",
+  "cumulative_mutations": true,
+  "structure_url": "pdb/5ire.pdb",
+  "structure_offset": 0,
+  "viewer_url": "https://siniyaa.github.io/Augur2Itol/protein_viewer_3dmol.html",
+  "mutation_index_url": "mutations_index.json"
+}

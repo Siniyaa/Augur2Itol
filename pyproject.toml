@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "augur2itol"
+version = "0.2.0"
+description = "Convert Nextstrain/Auspice JSON into iTOL annotation datasets with structure-linked mutations"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+keywords = ["phylogenetics", "nextstrain", "augur", "itol", "visualisation"]
+classifiers = [
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = []
+
+[project.optional-dependencies]
+upload = ["itolapi>=4.1"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+augur2itol = "augur2itol.cli:main"
+
+[tool.setuptools]
+packages = ["augur2itol", "augur2itol.plugins"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[project.urls]
+Homepage = "https://github.com/Siniyaa/Augur2Itol"
+Issues = "https://github.com/Siniyaa/Augur2Itol/issues"
