@@ -40,6 +40,12 @@ setting `ITOL_APIKEY` in your environment:
 
     augur2itol upload --outdir out
 
+The batch uploader identifies the tree by its extension, so `upload` stages a copy of
+`tree.nwk` as `tree.tree.txt` before sending; the datasets are sent in filename order, which
+is the order iTOL will show them in. The project named by `--project` must already exist in
+your iTOL account, and project names are case-sensitive. Batch upload requires an active iTOL
+subscription; without one, upload the same files through the website.
+
 ## Commands
 
 | Command | Purpose |
