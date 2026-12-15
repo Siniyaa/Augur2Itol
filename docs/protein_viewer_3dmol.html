@@ -39,7 +39,20 @@ const params = new URL(window.location.href).searchParams;
 const pdbUrl = params.get("pdb") || "pdb/5ire.pdb";
 const nodeId = params.get("node") || "";
 const indexUrl = params.get("index") || "mutations_index.json";
-const offset = parseInt(params.get("offset") || "0", 10);
+// The offset is either one number for the whole model, or one per chain written
+// A=0,B=12, for a structure whose chains are numbered independently.
+const offsetParam = (params.get("offset") || "0").trim();
+const chainOffsets = offsetParam.includes("=")
+  ? offsetParam.split(",").reduce((map, pair) => {
+      const [chain, value] = pair.split("=");
+      map[chain.trim()] = parseInt(value, 10);
+      return map;
+    }, {})
+  : null;
+const offset = chainOffsets === null ? parseInt(offsetParam || "0", 10) : null;
+const offsetText = chainOffsets === null
+  ? offset
+  : Object.keys(chainOffsets).map(chain => `${chain}=${chainOffsets[chain]}`).join(", ");
 const gene = params.get("gene") || "";
 
 const palette = ["#e41a1c","#377eb8","#4daf4a","#984ea3","#ff7f00","#a65628",
@@ -47,7 +60,7 @@ const palette = ["#e41a1c","#377eb8","#4daf4a","#984ea3","#ff7f00","#a65628",
 
 document.getElementById("meta").innerHTML =
   `<b>Node</b> ${nodeId || "(none given)"}<br><b>Structure</b> ${pdbUrl}` +
-  `<br><b>Index</b> ${indexUrl}<br><b>Offset</b> ${offset}` + (gene ? `<br><b>Gene</b> ${gene}` : "");
+  `<br><b>Index</b> ${indexUrl}<br><b>Offset</b> ${offsetText}` + (gene ? `<br><b>Gene</b> ${gene}` : "");
 
 const viewer = $3Dmol.createViewer("viewer", { backgroundColor: "white" });
 const status = document.getElementById("status");
@@ -73,7 +86,12 @@ Promise.all([
   if (gene) mutations = mutations.filter(m => m.startsWith(gene + ":"));
 
   const model = viewer.getModel();
-  const present = new Set(model.selectedAtoms({}).map(a => a.resi));
+  const atoms = model.selectedAtoms({});
+  const present = new Set(atoms.map(a => a.resi));
+  const presentByChain = {};
+  atoms.forEach(a => {
+    (presentByChain[a.chain] = presentByChain[a.chain] || new Set()).add(a.resi);
+  });
 
   const list = document.getElementById("mutlist");
   const header = document.createElement("div");
@@ -84,12 +102,25 @@ Promise.all([
   let mapped = 0;
   mutations.forEach((mutation, i) => {
     const position = parsePosition(mutation);
-    const residue = position === null ? null : position + offset;
-    const inModel = residue !== null && present.has(residue);
+    const targets = [];
+    if (position !== null) {
+      if (chainOffsets === null) {
+        if (present.has(position + offset)) targets.push({ resi: position + offset });
+      } else {
+        Object.keys(chainOffsets).forEach(chain => {
+          const resi = position + chainOffsets[chain];
+          if ((presentByChain[chain] || new Set()).has(resi)) targets.push({ chain: chain, resi: resi });
+        });
+      }
+    }
+    const inModel = targets.length > 0;
+    const residue = inModel ? targets[0].resi : null;
     if (inModel) {
       const color = palette[i % palette.length];
-      viewer.setStyle({ resi: residue }, { cartoon: { color: color }, stick: { color: color } });
-      viewer.addStyle({ resi: residue }, { sphere: { radius: 0.9, color: color } });
+      targets.forEach(selection => {
+        viewer.setStyle(selection, { cartoon: { color: color }, stick: { color: color } });
+        viewer.addStyle(selection, { sphere: { radius: 0.9, color: color } });
+      });
       mapped += 1;
     }
     const row = document.createElement("div");

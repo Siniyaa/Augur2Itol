@@ -104,6 +104,16 @@ class AuspiceDataset:
             names.update(muts.keys())
         return sorted(names)
 
+    def reference_sequence(self, gene: str) -> Optional[str]:
+        """Root sequence of one gene, where ``augur export v2`` has written it.
+
+        The amino-acid sequence of the reference is what allows a residue offset
+        to be derived from the document rather than supplied by the analyst.
+        """
+        sequences = self.data.get("root_sequence") or {}
+        value = sequences.get(gene)
+        return value if isinstance(value, str) and value else None
+
 
 def is_leaf(node: dict) -> bool:
     return not (node.get("children") or [])

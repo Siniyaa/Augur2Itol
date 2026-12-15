@@ -52,3 +52,32 @@ jobs:
           assert report["identity_agreement"] > 0.95, report
           print("identity agreement", report["identity_agreement"])
           PY
+      - name: Chains are assigned and offset automatically, one gene at a time
+        run: |
+          augur2itol validate-structure --auspice example/zika.json \
+            --structure example/5ire.pdb --gene ENV --auto-offset \
+            --output /tmp/env_auto.json
+          augur2itol validate-structure --auspice example/zika.json \
+            --structure example/5ire.pdb --gene MP --auto-offset \
+            --output /tmp/mp_auto.json
+          python - <<'PY'
+          import json
+          env = json.load(open("/tmp/env_auto.json"))["report"]
+          mp = json.load(open("/tmp/mp_auto.json"))["report"]
+          # 5IRE holds two proteins, each numbered from 1; each gene must take
+          # its own chains and leave the other protein's alone.
+          assert env["offsets"] == {"A": 0, "C": 0, "E": 0}, env["offsets"]
+          assert mp["offsets"] == {"B": 0, "D": 0, "F": 0}, mp["offsets"]
+          assert env["identity_agreement"] > 0.95, env
+          assert mp["identity_agreement"] > 0.95, mp
+          # Every modelled residue of each assigned chain is compared, not only
+          # the substituted ones, so divergence from the reference is reported.
+          env_identity = json.load(open("/tmp/env_auto.json"))["chain_identity"]
+          mp_identity = json.load(open("/tmp/mp_auto.json"))["chain_identity"]
+          assert sorted(env_identity) == ["A", "C", "E"], env_identity
+          assert sorted(mp_identity) == ["B", "D", "F"], mp_identity
+          assert all(v["identity"] > 0.95 for v in env_identity.values()), env_identity
+          assert all(v["identity"] > 0.95 for v in mp_identity.values()), mp_identity
+          print("ENV", env["identity_agreement"], "MP", mp["identity_agreement"])
+          print("chain identity", {c: v["identity"] for c, v in env_identity.items()})
+          PY

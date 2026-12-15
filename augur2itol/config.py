@@ -70,7 +70,9 @@ ENV_ALIASES: Dict[str, str] = {
 
 _LIST_KEYS = {"focal_values", "colorstrip_force_keep", "label_attrs"}
 _BOOL_KEYS = {"colorstrip_include_missing", "cumulative_mutations", "popup_internal_nodes"}
-_INT_KEYS = {"colorstrip_top_n", "symbol_size", "structure_offset", "popup_max_mutations"}
+_INT_KEYS = {"colorstrip_top_n", "symbol_size", "popup_max_mutations"}
+#: Either one integer or per-chain pairs such as ``A=0,B=12``.
+_OFFSET_KEYS = {"structure_offset"}
 _FLOAT_KEYS = {"intro_min_confidence"}
 
 
@@ -87,6 +89,11 @@ def _coerce(key: str, value: Any) -> Any:
         return str(value).strip().lower() not in {"0", "false", "no", ""}
     if key in _INT_KEYS:
         return int(float(value))
+    if key in _OFFSET_KEYS:
+        from .structure import parse_offset
+        text = str(value).strip()
+        parsed = parse_offset(text)           # raises on anything unusable
+        return parsed if isinstance(parsed, int) else text
     if key in _FLOAT_KEYS:
         return float(value)
     return value

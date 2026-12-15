@@ -66,7 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_val.add_argument("--auspice", required=True, type=Path)
     p_val.add_argument("--structure", required=True, type=Path)
     p_val.add_argument("--gene", default="")
-    p_val.add_argument("--offset", type=int, default=0)
+    p_val.add_argument("--offset", default="0", metavar="OFFSET",
+                       help="One offset for every chain, or per chain as A=0,B=12.")
+    p_val.add_argument("--auto-offset", action="store_true",
+                       help="Derive the offset of each chain from the gene's root sequence, "
+                            "and use only the chains that align to it.")
     p_val.add_argument("--chains", nargs="*", default=None)
     p_val.add_argument("--scan", nargs=2, type=int, metavar=("LOW", "HIGH"),
                        help="Rank every offset in this inclusive range.")
@@ -112,7 +116,8 @@ def main(argv=None) -> int:
         return 0
 
     if args.command == "validate-structure":
-        from .structure import read_structure, scan_offsets, validate_mapping
+        from .structure import (identity_to_reference, offsets_by_chain, parse_offset,
+                                read_structure, scan_offsets, validate_mapping)
 
         dataset = AuspiceDataset.from_path(args.auspice)
         genes = [args.gene] if args.gene else None
@@ -128,8 +133,28 @@ def main(argv=None) -> int:
                        "best_offset": reports[0].offset if reports else None}
             best = reports[0] if reports else None
         else:
-            best = validate_mapping(mutations, structure, args.offset, args.chains)
+            offset = parse_offset(args.offset)
+            if args.auto_offset:
+                if not args.gene:
+                    print("--auto-offset needs --gene, to know which sequence to align.",
+                          file=sys.stderr)
+                    return 2
+                reference = dataset.reference_sequence(args.gene)
+                if not reference:
+                    print(f"The document carries no root sequence for {args.gene}, so an "
+                          f"offset cannot be derived; supply --offset instead.", file=sys.stderr)
+                    return 2
+                offset = offsets_by_chain(reference, structure, args.chains)
+                if not offset:
+                    print(f"No chain of {args.structure} aligns to the {args.gene} reference, "
+                          f"so the structure is probably of another protein.", file=sys.stderr)
+                    return 2
+            best = validate_mapping(mutations, structure, offset, args.chains)
             payload = {"report": best.as_dict()}
+        reference = dataset.reference_sequence(args.gene) if args.gene else None
+        if reference and best is not None:
+            used = best.offsets or {c: (best.offset or 0) for c in best.chains}
+            payload["chain_identity"] = identity_to_reference(reference, structure, used)
         payload["structure"] = {
             "path": str(args.structure),
             "chains": {c: list(structure.span(c)) for c in structure.chain_ids},
@@ -139,10 +164,19 @@ def main(argv=None) -> int:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         if best is not None:
-            print(f"offset {best.offset}: {best.positions_in_model}/{best.positions_total} "
+            if best.offsets is not None:
+                shown = "offsets " + ", ".join(f"{c}={o}" for c, o in sorted(best.offsets.items()))
+            else:
+                shown = f"offset {best.offset}"
+            print(f"{shown}: {best.positions_in_model}/{best.positions_total} "
                   f"positions in model, identity agreement "
                   f"{best.identity_agreement:.1%} ({best.identity_agree}/{best.identity_checked})")
             print(f"verdict: {best.verdict()}")
+            identity = payload.get("chain_identity") or {}
+            if identity:
+                print("chain identity to the reference: " + ", ".join(
+                    f"{chain} {values['identity']:.1%} ({values['matching']}/{values['compared']})"
+                    for chain, values in sorted(identity.items())))
         return 0
 
     if args.command == "upload":

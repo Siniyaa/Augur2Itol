@@ -63,5 +63,291 @@
       "verdict": "inconsistent: the structure or the offset is wrong"
     }
   },
-  "mutations_considered": 143
+  "mutations_considered": 143,
+  "automatic chain assignment (5IRE holds two proteins, each numbered from 1)": {
+    "ENV": {
+      "gene": "ENV",
+      "chains_assigned_automatically": {
+        "A": 0,
+        "C": 0,
+        "E": 0
+      },
+      "per_chain": {
+        "offset": 0,
+        "chains": [
+          "A",
+          "C",
+          "E"
+        ],
+        "positions_total": 115,
+        "positions_in_model": 115,
+        "coverage": 1.0,
+        "positions_outside_model": [],
+        "identity_checked": 115,
+        "identity_agree": 114,
+        "identity_agreement": 0.9913,
+        "disagreements": [
+          {
+            "position": 23,
+            "residue": 23,
+            "expected": "I",
+            "observed": "V"
+          }
+        ],
+        "verdict": "consistent: reference residues match the model",
+        "offsets": {
+          "A": 0,
+          "C": 0,
+          "E": 0
+        }
+      },
+      "all_chains_merged_under_one_offset": {
+        "offset": 0,
+        "chains": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ],
+        "positions_total": 115,
+        "positions_in_model": 115,
+        "coverage": 1.0,
+        "positions_outside_model": [],
+        "identity_checked": 115,
+        "identity_agree": 114,
+        "identity_agreement": 0.9913,
+        "disagreements": [
+          {
+            "position": 23,
+            "residue": 23,
+            "expected": "I",
+            "observed": "V"
+          }
+        ],
+        "verdict": "consistent: reference residues match the model"
+      },
+      "mutations_considered": 143,
+      "identity_to_reference_over_all_modelled_residues": {
+        "A": {
+          "matching": 500,
+          "compared": 501,
+          "identity": 0.998
+        },
+        "C": {
+          "matching": 500,
+          "compared": 501,
+          "identity": 0.998
+        },
+        "E": {
+          "matching": 500,
+          "compared": 501,
+          "identity": 0.998
+        }
+      }
+    },
+    "MP": {
+      "gene": "MP",
+      "chains_assigned_automatically": {
+        "B": 0,
+        "D": 0,
+        "F": 0
+      },
+      "per_chain": {
+        "offset": 0,
+        "chains": [
+          "B",
+          "D",
+          "F"
+        ],
+        "positions_total": 24,
+        "positions_in_model": 24,
+        "coverage": 1.0,
+        "positions_outside_model": [],
+        "identity_checked": 24,
+        "identity_agree": 24,
+        "identity_agreement": 1.0,
+        "disagreements": [],
+        "verdict": "consistent: reference residues match the model",
+        "offsets": {
+          "B": 0,
+          "D": 0,
+          "F": 0
+        }
+      },
+      "all_chains_merged_under_one_offset": {
+        "offset": 0,
+        "chains": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ],
+        "positions_total": 24,
+        "positions_in_model": 24,
+        "coverage": 1.0,
+        "positions_outside_model": [],
+        "identity_checked": 24,
+        "identity_agree": 2,
+        "identity_agreement": 0.0833,
+        "disagreements": [
+          {
+            "position": 8,
+            "residue": 8,
+            "expected": "S",
+            "observed": "N"
+          },
+          {
+            "position": 14,
+            "residue": 14,
+            "expected": "T",
+            "observed": "G"
+          },
+          {
+            "position": 20,
+            "residue": 20,
+            "expected": "L",
+            "observed": "W"
+          },
+          {
+            "position": 25,
+            "residue": 25,
+            "expected": "Y",
+            "observed": "L"
+          },
+          {
+            "position": 27,
+            "residue": 27,
+            "expected": "K",
+            "observed": "H"
+          },
+          {
+            "position": 31,
+            "residue": 31,
+            "expected": "R",
+            "observed": "V"
+          },
+          {
+            "position": 32,
+            "residue": 32,
+            "expected": "V",
+            "observed": "T"
+          },
+          {
+            "position": 36,
+            "residue": 36,
+            "expected": "I",
+            "observed": "Q"
+          },
+          {
+            "position": 37,
+            "residue": 37,
+            "expected": "F",
+            "observed": "D"
+          },
+          {
+            "position": 44,
+            "residue": 44,
+            "expected": "L",
+            "observed": "E"
+          },
+          {
+            "position": 47,
+            "residue": 47,
+            "expected": "A",
+            "observed": "T"
+          },
+          {
+            "position": 48,
+            "residue": 48,
+            "expected": "A",
+            "observed": "T"
+          },
+          {
+            "position": 52,
+            "residue": 52,
+            "expected": "L",
+            "observed": "N"
+          },
+          {
+            "position": 53,
+            "residue": 53,
+            "expected": "L",
+            "observed": "M"
+          },
+          {
+            "position": 59,
+            "residue": 59,
+            "expected": "Q",
+            "observed": "Y"
+          },
+          {
+            "position": 61,
+            "residue": 61,
+            "expected": "V",
+            "observed": "Y"
+          },
+          {
+            "position": 65,
+            "residue": 65,
+            "expected": "V",
+            "observed": "I"
+          },
+          {
+            "position": 66,
+            "residue": 66,
+            "expected": "M",
+            "observed": "S"
+          },
+          {
+            "position": 67,
+            "residue": 67,
+            "expected": "I",
+            "observed": "D"
+          },
+          {
+            "position": 72,
+            "residue": 72,
+            "expected": "P",
+            "observed": "S"
+          },
+          {
+            "position": 74,
+            "residue": 74,
+            "expected": "Y",
+            "observed": "C"
+          },
+          {
+            "position": 75,
+            "residue": 75,
+            "expected": "S",
+            "observed": "P"
+          }
+        ],
+        "verdict": "inconsistent: the structure or the offset is wrong"
+      },
+      "mutations_considered": 29,
+      "identity_to_reference_over_all_modelled_residues": {
+        "B": {
+          "matching": 75,
+          "compared": 75,
+          "identity": 1.0
+        },
+        "D": {
+          "matching": 75,
+          "compared": 75,
+          "identity": 1.0
+        },
+        "F": {
+          "matching": 75,
+          "compared": 75,
+          "identity": 1.0
+        }
+      }
+    },
+    "note": "Offsets were derived from the root sequence that the Auspice document carries, with no offset supplied by the analyst. Chains that do not align to the gene are left out, so each protein is read under its own numbering. Identity to the reference is reported over every modelled residue of each assigned chain, which measures divergence from the sequences analysed; the agreement figures above are taken over substituted positions alone."
+  }
 }

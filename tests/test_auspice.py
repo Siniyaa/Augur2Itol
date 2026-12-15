@@ -50,6 +50,12 @@ class AuspiceTests(unittest.TestCase):
     def test_genes(self):
         self.assertEqual(self.dataset.genes(), ["E"])
 
+    def test_reference_sequence_is_returned_only_when_the_document_carries_it(self):
+        self.assertIsNone(self.dataset.reference_sequence("E"))
+        self.dataset.data["root_sequence"] = {"E": "MKVLATSGDE", "nuc": "ATG"}
+        self.assertEqual(self.dataset.reference_sequence("E"), "MKVLATSGDE")
+        self.assertIsNone(self.dataset.reference_sequence("NS5"))
+
     def test_rejects_non_auspice_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "bad.json"

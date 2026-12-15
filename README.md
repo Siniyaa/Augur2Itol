@@ -111,6 +111,30 @@ says should be there.
 the offset is wrong. `example/wrong_structure_cdk2.pdb` is kept as a negative control: it is an
 unrelated kinase, and no offset in the range -60 to +60 lifts agreement above 22.0%.
 
+### Chains numbered independently
+
+A virion or a complex holds more than one protein, and each chain is usually numbered from 1, so
+no single offset can serve them all. `--auto-offset` aligns the gene's root sequence, which the
+Auspice document carries, to each chain in turn: chains that align are kept with their own
+offset, and chains of another protein are left out rather than read by accident.
+
+    augur2itol validate-structure --auspice example/zika.json \
+      --structure example/5ire.pdb --gene MP --auto-offset
+    # offsets B=0, D=0, F=0: 24/24 positions in model, identity agreement 100.0% (24/24)
+
+Every run also reports how far each chain has diverged from the reference, over all its modelled
+residues rather than the substituted ones alone, so a structure of the right protein from a
+distant strain is visible as a lower identity rather than passing unremarked:
+
+    # chain identity to the reference: A 99.8% (500/501), C 99.8% (500/501), E 99.8% (500/501)
+
+PDB 5IRE holds the envelope protein in chains A, C and E and the membrane protein in chains B,
+D and F, both numbered from 1. Mapping `MP` with all six chains merged under one offset returns
+8.3% agreement, because the envelope chains answer first at the residue numbers the two proteins
+share; with the chains assigned it returns 100%. Offsets can also be given by hand, as
+`--offset A=0,B=12`, and the same form is accepted by the `structure_offset` setting, so the
+viewer links in the popups carry it too.
+
 ## Requirements
 
 - Python 3.9 or later; no runtime dependencies for the core.

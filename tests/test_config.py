@@ -48,6 +48,17 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Config.assemble(use_env=False, overrides=["no-equals-sign"])
 
+    def test_structure_offset_takes_an_integer_or_per_chain_pairs(self):
+        self.assertEqual(
+            Config.assemble(use_env=False, overrides=["structure_offset=12"]).get("structure_offset"),
+            12)
+        self.assertEqual(
+            Config.assemble(use_env=False,
+                            overrides=["structure_offset=A=0,B=12"]).get("structure_offset"),
+            "A=0,B=12")
+        with self.assertRaises(ValueError):
+            Config.assemble(use_env=False, overrides=["structure_offset=twelve"])
+
     def test_non_default_reports_only_changed(self):
         config = Config.assemble(use_env=False, overrides=["gene=HA"])
         self.assertEqual(config.non_default(), {"gene": "HA"})

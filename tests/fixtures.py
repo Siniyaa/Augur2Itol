@@ -76,3 +76,30 @@ def write_mini_pdb(directory) -> Path:
     path = Path(directory) / "mini.pdb"
     path.write_text(MINI_PDB, encoding="utf-8")
     return path
+
+
+#: Two proteins in one file, each numbered from 1, as a virion structure is.
+#: Chain A is the gene of interest; chain B is a different protein that reuses
+#: the same residue numbers, which is what a single shared offset cannot handle.
+TWO_CHAIN_SEQUENCES = {"A": "MKVLATSGDE", "B": "WWWWWWWWWW"}
+
+
+def write_two_chain_pdb(directory) -> Path:
+    lines = []
+    serial = 0
+    for chain_id, sequence in sorted(TWO_CHAIN_SEQUENCES.items()):
+        for number, code in enumerate(sequence, start=1):
+            three = {v: k for k, v in {
+                "ALA": "A", "ASP": "D", "GLU": "E", "GLY": "G", "LEU": "L",
+                "LYS": "K", "MET": "M", "SER": "S", "THR": "T", "TRP": "W",
+                "VAL": "V",
+            }.items()}[code]
+            serial += 1
+            lines.append(
+                f"ATOM  {serial:5d}  CA  {three} {chain_id}{number:4d}"
+                f"      0.000   0.000   0.000  1.00  0.00           C"
+            )
+    lines.append("END")
+    path = Path(directory) / "two_chain.pdb"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path

@@ -22,7 +22,7 @@ from __future__ import annotations
 import difflib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
 THREE_TO_ONE = {
     "ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q",
@@ -102,10 +102,88 @@ def offset_from_sequence(reference: str, structure: Structure, chain: str) -> Op
     return structure_residue - reference_position
 
 
+def identity_to_reference(
+    reference: str,
+    structure: Structure,
+    offsets: Mapping[str, int],
+) -> Dict[str, Dict[str, float]]:
+    """How far each chain's modelled sequence has diverged from the reference.
+
+    The agreement reported by :func:`validate_mapping` is taken over substituted
+    positions alone, which says that the chain is of the right protein but
+    little about how close it is to the sequences analysed. Comparing every
+    modelled residue answers that: a chain of the same protein from a distant
+    strain shows a lower identity here while still passing the offset check.
+    Residues modelled outside the reference, such as an expression tag, are not
+    counted.
+    """
+    summary: Dict[str, Dict[str, float]] = {}
+    for chain_id, offset in sorted(offsets.items()):
+        same = compared = 0
+        for number, code in sorted(structure.chains.get(chain_id, {}).items()):
+            position = number - offset
+            if 1 <= position <= len(reference):
+                compared += 1
+                same += code == reference[position - 1]
+        summary[chain_id] = {
+            "matching": same,
+            "compared": compared,
+            "identity": round(same / compared, 4) if compared else 0.0,
+        }
+    return summary
+
+
+def parse_offset(text: Union[int, str]) -> Union[int, Dict[str, int]]:
+    """Read an offset written as ``12`` or per chain as ``A=0,B=12``."""
+    if isinstance(text, int):
+        return text
+    text = str(text).strip()
+    if "=" not in text:
+        try:
+            return int(text)
+        except ValueError:
+            raise ValueError(f"offset {text!r} is neither an integer nor CHAIN=OFFSET pairs")
+    per_chain: Dict[str, int] = {}
+    for part in text.split(","):
+        chain_id, _, value = part.partition("=")
+        chain_id = chain_id.strip()
+        if not chain_id or not value.strip():
+            raise ValueError(f"offset {part!r} should be written CHAIN=OFFSET")
+        try:
+            per_chain[chain_id] = int(value)
+        except ValueError:
+            raise ValueError(f"offset {value.strip()!r} for chain {chain_id} is not an integer")
+    return per_chain
+
+
+def offsets_by_chain(
+    reference: str,
+    structure: Structure,
+    chains: Optional[Sequence[str]] = None,
+) -> Dict[str, int]:
+    """Offset of every chain whose observed sequence aligns to ``reference``.
+
+    Each chain is aligned on its own, so a structure whose chains are numbered
+    independently of one another needs no single offset to hold across all of
+    them. A chain that does not align is left out rather than given a guessed
+    offset, so a structure containing more than one protein yields only the
+    chains of the protein that ``reference`` describes; mapping that reference
+    onto those chains therefore cannot read a residue off a different protein
+    that happens to carry the same residue number.
+    """
+    derived: Dict[str, int] = {}
+    for chain_id in (chains or structure.chain_ids):
+        offset = offset_from_sequence(reference, structure, chain_id)
+        if offset is not None:
+            derived[chain_id] = offset
+    return derived
+
+
 @dataclass
 class MappingReport:
-    offset: int
+    offset: Optional[int]
     chains: List[str]
+    offsets: Optional[Dict[str, int]] = None
     positions_total: int = 0
     positions_in_model: int = 0
     positions_outside_model: List[int] = field(default_factory=list)
@@ -131,7 +209,7 @@ class MappingReport:
         return "inconsistent: the structure or the offset is wrong"
 
     def as_dict(self) -> dict:
-        return {
+        payload = {
             "offset": self.offset,
             "chains": self.chains,
             "positions_total": self.positions_total,
@@ -144,23 +222,48 @@ class MappingReport:
             "disagreements": self.disagreements[:50],
             "verdict": self.verdict(),
         }
+        if self.offsets is not None:
+            payload["offsets"] = dict(sorted(self.offsets.items()))
+        return payload
 
 
 def validate_mapping(
     mutations: Iterable[str],
     structure: Structure,
-    offset: int = 0,
+    offset: Union[int, Mapping[str, int]] = 0,
     chains: Optional[Sequence[str]] = None,
 ) -> MappingReport:
     """Check an offset against every supplied mutation.
 
     ``mutations`` are strings such as ``S145N`` or ``ENV:S139N``; the leading
     amino acid, where present, is the reference residue to verify.
+
+    ``offset`` is either one integer applied to every chosen chain, in which
+    case the chains are merged into a single residue table, or a mapping of
+    chain to offset, in which case each chain is read under its own offset and
+    only the named chains are consulted. A position is counted as present when
+    at least one of those chains carries it, and as agreeing when every chain
+    that carries it shows the reference residue, so a chain set that mixes two
+    proteins is reported as disagreement rather than silently resolved.
     """
     from .mutations import MUTATION_RE
 
-    residues = structure.residues(chains)
-    report = MappingReport(offset=offset, chains=list(chains or structure.chain_ids))
+    per_chain: Optional[Dict[str, int]] = None
+    if isinstance(offset, Mapping):
+        per_chain = {c: int(o) for c, o in offset.items() if c in structure.chains}
+        if chains is not None:
+            keep = set(chains)
+            per_chain = {c: o for c, o in per_chain.items() if c in keep}
+        values = set(per_chain.values())
+        report = MappingReport(
+            offset=values.pop() if len(values) == 1 else None,
+            chains=sorted(per_chain),
+            offsets=dict(sorted(per_chain.items())),
+        )
+        residues: Dict[int, str] = {}
+    else:
+        residues = structure.residues(chains)
+        report = MappingReport(offset=offset, chains=list(chains or structure.chain_ids))
     seen: Dict[int, str] = {}
     for raw in mutations:
         text = str(raw).split(":")[-1].strip()
@@ -176,22 +279,46 @@ def validate_mapping(
 
     for position, reference_aa in sorted(seen.items()):
         report.positions_total += 1
-        target = position + offset
-        observed = residues.get(target)
-        if observed is None:
+        if per_chain is None:
+            target = position + offset
+            code = residues.get(target)
+            found = {} if code is None else {"": code}
+        else:
+            target, found = _observed(structure, position, per_chain)
+        if not found:
             report.positions_outside_model.append(position)
             continue
         report.positions_in_model += 1
         if reference_aa and reference_aa in THREE_TO_ONE.values():
             report.identity_checked += 1
-            if observed == reference_aa:
+            codes = set(found.values())
+            if codes == {reference_aa}:
                 report.identity_agree += 1
             else:
-                report.disagreements.append(
-                    {"position": position, "residue": target,
-                     "expected": reference_aa, "observed": observed}
-                )
+                entry = {"position": position, "residue": target,
+                         "expected": reference_aa, "observed": "/".join(sorted(codes))}
+                if per_chain is not None and len(codes) > 1:
+                    entry["by_chain"] = dict(sorted(found.items()))
+                report.disagreements.append(entry)
     return report
+
+
+def _observed(
+    structure: Structure,
+    position: int,
+    per_chain: Mapping[str, int],
+) -> Tuple[Optional[int], Dict[str, str]]:
+    """Residue number and the code each chain shows, under that chain's offset."""
+    found: Dict[str, str] = {}
+    number: Optional[int] = None
+    for chain_id in sorted(per_chain):
+        target = position + per_chain[chain_id]
+        code = structure.chains.get(chain_id, {}).get(target)
+        if code is not None:
+            found[chain_id] = code
+            if number is None:
+                number = target
+    return number, found
 
 
 def scan_offsets(
